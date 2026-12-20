@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <a href="{% url 'listing_list' %}" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:underline">
+    &larr; Back to listings
+  </a>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 border-b border-slate-100 pb-6">
+      <div class="space-y-2">
+        <h1 class="text-2xl font-bold text-slate-900">{{ listing.title }}</h1>
+        <p class="text-sm text-slate-500">Provider: <strong class="text-slate-800">{{ listing.provider.username }}</strong></p>
+      </div>
+      {% if listing.price %}
+        <div class="text-2xl font-bold text-indigo-600">&#8377;{{ listing.price }}</div>
+      {% endif %}
+    </div>
+
+    {% if listing.photo %}
+      <img src="{{ listing.photo.url }}" alt="{{ listing.title }}" class="w-full max-h-96 object-cover rounded-xl border border-slate-200">
+    {% endif %}
+
+    {% if listing.description %}
+      <div class="space-y-1.5">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400">Description</h2>
+        <p class="text-slate-700 leading-relaxed whitespace-pre-line">{{ listing.description }}</p>
+      </div>
+    {% endif %}
+
+    <!-- Make an Offer Form -->
+    {% if user.is_authenticated and user != listing.provider %}
+      <div class="pt-6 border-t border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900 mb-3">Make an Offer</h2>
+        <form method="post" action="{% url 'send_offer' listing.id %}" class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+          {% csrf_token %}
+          <div class="w-full sm:w-64">
+            <label for="proposed_price" class="block text-xs font-medium text-slate-600 mb-1">Your Offer (&#8377;)</label>
+            <input type="number" step="0.01" min="1" name="proposed_price" id="proposed_price" required
+              placeholder="e.g. 500"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+          </div>
+          <button type="submit"
+            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition shadow-sm">
+            Send Offer
+          </button>
+        </form>
+      </div>
+    {% elif not user.is_authenticated %}
+      <div class="pt-6 border-t border-slate-100">
+        <a href="/accounts/login/" class="inline-block rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+          Log in to Make an Offer
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

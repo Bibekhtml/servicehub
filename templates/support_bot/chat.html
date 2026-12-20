@@ -1,0 +1,47 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white border rounded-xl p-6 flex flex-col h-[520px]">
+  <div class="border-b pb-3 mb-4">
+    <h1 class="text-xl font-bold">ServiceHub AI Support</h1>
+    <p class="text-xs text-slate-500">Ask how to verify your account, send offers, book services, or leave reviews.</p>
+  </div>
+
+  <div id="support-messages" class="flex-1 overflow-y-auto space-y-3 mb-4 pr-2">
+    <div class="bg-slate-100 text-slate-800 p-3 rounded-lg text-sm max-w-[85%]">
+      Hi! I'm the ServiceHub assistant. How can I help you navigate the site?
+    </div>
+  </div>
+
+  <form id="support-form" class="flex gap-2">
+    {% csrf_token %}
+    <input id="support-input" type="text" required placeholder="e.g. How do I negotiate a price?" class="flex-1 border rounded-lg px-3 py-2 text-sm">
+    <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700">Ask</button>
+  </form>
+</div>
+
+<script>
+  const form = document.getElementById("support-form");
+  const input = document.getElementById("support-input");
+  const box = document.getElementById("support-messages");
+  const csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    box.innerHTML += `<div class="bg-indigo-600 text-white p-3 rounded-lg text-sm max-w-[85%] ml-auto">${q}</div>`;
+    input.value = "";
+    box.scrollTop = box.scrollHeight;
+
+    const res = await fetch("{% url 'support_ask' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+      body: JSON.stringify({ question: q }),
+    });
+    const data = await res.json();
+    const reply = data.answer || data.error || "Sorry, something went wrong.";
+    box.innerHTML += `<div class="bg-slate-100 text-slate-800 p-3 rounded-lg text-sm max-w-[85%]">${reply}</div>`;
+    box.scrollTop = box.scrollHeight;
+  });
+</script>
+{% endblock %}

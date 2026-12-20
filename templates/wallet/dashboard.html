@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">My Wallet</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Deposit INR via Razorpay Test Mode, pay accepted offers, and track every transaction.</p>
+    </div>
+    <button type="button" id="open-deposit-modal"
+      class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+      </svg>
+      Deposit INR
+    </button>
+  </div>
+
+  {% if not keys_configured %}
+    <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800 flex items-start gap-3">
+      <span class="font-bold">Setup needed:</span>
+      <span>Add your free <code class="bg-amber-100 px-1.5 py-0.5 rounded text-xs">RAZORPAY_KEY_ID</code> and <code class="bg-amber-100 px-1.5 py-0.5 rounded text-xs">RAZORPAY_KEY_SECRET</code> from the Razorpay Dashboard into <code class="bg-amber-100 px-1.5 py-0.5 rounded text-xs">.env</code>, then restart the server.</span>
+    </div>
+  {% endif %}
+
+  <!-- Balance Hero + Stats -->
+  <div class="grid md:grid-cols-3 gap-4">
+    <div class="md:col-span-1 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 text-white shadow-md">
+      <p class="text-xs font-medium uppercase tracking-wider text-indigo-200">Available Balance</p>
+      <p class="text-4xl font-bold mt-2 tracking-tight" id="wallet-balance-display">₹{{ wallet.balance|floatformat:2 }}</p>
+      <p class="text-xs text-indigo-200 mt-4 flex items-center gap-1.5">
+        <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+        Razorpay Test Mode Enabled
+      </p>
+    </div>
+
+    <div class="md:col-span-2 grid sm:grid-cols-3 gap-4">
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Deposited</p>
+        <p class="text-2xl font-bold text-emerald-600 mt-1.5">₹{{ total_deposited|floatformat:2 }}</p>
+        <p class="text-[11px] text-slate-400 mt-1">All time credits</p>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Earned</p>
+        <p class="text-2xl font-bold text-indigo-600 mt-1.5">₹{{ total_earned|floatformat:2 }}</p>
+        <p class="text-[11px] text-slate-400 mt-1">From completed offers</p>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Paid</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1.5">₹{{ total_spent|floatformat:2 }}</p>
+        <p class="text-[11px] text-slate-400 mt-1">To service providers</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction History -->
+  <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h2 class="text-base font-bold text-slate-900">Transaction History</h2>
+      <span class="text-xs font-medium text-slate-500">{{ transactions|length }} recent</span>
+    </div>
+
+    {% if transactions %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <th class="px-6 py-3">Transaction</th>
+              <th class="px-6 py-3">Type</th>
+              <th class="px-6 py-3">Reference</th>
+              <th class="px-6 py-3">Status</th>
+              <th class="px-6 py-3 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm">
+            {% for tx in transactions %}
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-6 py-4">
+                  <p class="font-medium text-slate-900">{{ tx.description|default:tx.get_tx_type_display }}</p>
+                  <p class="text-xs text-slate-400 mt-0.5">{{ tx.created_at|date:"d M Y, h:i A" }}</p>
+                </td>
+                <td class="px-6 py-4">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium
+                    {% if tx.tx_type == 'DEPOSIT' %}bg-emerald-50 text-emerald-700
+                    {% elif tx.tx_type == 'PAYMENT_RECEIVED' %}bg-indigo-50 text-indigo-700
+                    {% elif tx.tx_type == 'PAYMENT_SENT' %}bg-slate-100 text-slate-700
+                    {% else %}bg-amber-50 text-amber-700{% endif %}">
+                    {{ tx.get_tx_type_display }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 font-mono text-xs text-slate-500">{{ tx.reference_id|truncatechars:18 }}</td>
+                <td class="px-6 py-4">
+                  <span class="inline-flex items-center gap-1 text-xs font-semibold
+                    {% if tx.status == 'SUCCESS' %}text-emerald-600
+                    {% elif tx.status == 'PENDING' %}text-amber-600
+                    {% else %}text-red-600{% endif %}">
+                    <span class="h-1.5 w-1.5 rounded-full
+                      {% if tx.status == 'SUCCESS' %}bg-emerald-500
+                      {% elif tx.status == 'PENDING' %}bg-amber-500
+                      {% else %}bg-red-500{% endif %}"></span>
+                    {{ tx.status }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-right font-bold tabular-nums
+                  {% if tx.tx_type == 'DEPOSIT' or tx.tx_type == 'PAYMENT_RECEIVED' %}text-emerald-600
+                  {% else %}text-slate-900{% endif %}">
+                  {% if tx.tx_type == 'DEPOSIT' or tx.tx_type == 'PAYMENT_RECEIVED' %}+{% else %}-{% endif %}₹{{ tx.amount|floatformat:2 }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="px-6 py-12 text-center">
+        <p class="text-sm font-medium text-slate-700">No transactions yet</p>
+        <p class="text-xs text-slate-400 mt-1">Click <strong>Deposit INR</strong> above to add test funds to your wallet.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Deposit Modal -->
+<div id="deposit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-5">
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-bold text-slate-900">Deposit INR</h3>
+      <button type="button" id="close-deposit-modal" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+    </div>
+
+    <div>
+      <label for="deposit-amount" class="block text-sm font-medium text-slate-700 mb-1.5">Amount (₹)</label>
+      <input type="number" id="deposit-amount" min="1" max="100000" step="1" value="500"
+        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-lg font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+      <div class="flex gap-2 mt-3">
+        <button type="button" class="quick-amt rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition" data-amt="500">+₹500</button>
+        <button type="button" class="quick-amt rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition" data-amt="1000">+₹1,000</button>
+        <button type="button" class="quick-amt rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition" data-amt="2500">+₹2,500</button>
+        <button type="button" class="quick-amt rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition" data-amt="5000">+₹5,000</button>
+      </div>
+    </div>
+
+    <p id="deposit-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5"></p>
+
+    <button type="button" id="confirm-deposit-btn"
+      class="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+      Proceed to Razorpay Test Checkout
+    </button>
+    <p class="text-[11px] text-center text-slate-400">Test UPI ID: <code class="font-mono text-slate-600">success@razorpay</code></p>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  const modal = document.getElementById("deposit-modal");
+  const openBtn = document.getElementById("open-deposit-modal");
+  const closeBtn = document.getElementById("close-deposit-modal");
+  const amtInput = document.getElementById("deposit-amount");
+  const errBox = document.getElementById("deposit-error");
+  const confirmBtn = document.getElementById("confirm-deposit-btn");
+
+  openBtn.addEventListener("click", () => { errBox.classList.add("hidden"); modal.classList.remove("hidden"); });
+  closeBtn.addEventListener("click", () => modal.classList.add("hidden"));
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+
+  document.querySelectorAll(".quick-amt").forEach((btn) => {
+    btn.addEventListener("click", () => { amtInput.value = btn.dataset.amt; });
+  });
+
+  function getCookie(name) {
+    const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+    return m ? decodeURIComponent(m[2]) : "";
+  }
+
+  confirmBtn.addEventListener("click", async () => {
+    errBox.classList.add("hidden");
+    const amount = parseFloat(amtInput.value);
+    if (!amount || amount < 1) {
+      errBox.textContent = "Please enter a valid amount (minimum ₹1).";
+      errBox.classList.remove("hidden");
+      return;
+    }
+
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "Creating order...";
+
+    try {
+      const res = await fetch("{% url 'wallet_create_order' %}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+        body: JSON.stringify({ amount }),
+      });
+      const orderData = await res.json();
+      if (!res.ok) throw new Error(orderData.error || "Could not create deposit order.");
+
+      const options = {
+        key: orderData.key_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "ServiceHub Wallet",
+        description: "Test Mode INR Deposit",
+        order_id: orderData.order_id,
+        prefill: { name: orderData.user_name, email: orderData.user_email },
+        theme: { color: "#4f46e5" },
+        redirect: true,
+        callback_url: window.location.origin + "{% url 'wallet_verify_deposit' %}",
+        handler: async function (response) {
+          const verifyRes = await fetch("{% url 'wallet_verify_deposit' %}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+            body: JSON.stringify(response),
+          });
+          const verifyData = await verifyRes.json();
+          if (verifyRes.ok) {
+            window.location.reload();
+          } else {
+            errBox.textContent = verifyData.error || "Verification failed.";
+            errBox.classList.remove("hidden");
+          }
+        },
+      };
+      const rzp = new Razorpay(options);
+      rzp.open();
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("hidden");
+    } finally {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "Proceed to Razorpay Test Checkout";
+    }
+  });
+</script>
+{% endblock %}

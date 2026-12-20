@@ -1,0 +1,39 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold">Nearby Services</h1>
+    <p class="text-sm text-slate-500">Browse verified local providers and negotiate your price.</p>
+  </div>
+  <form method="get" class="flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search..." class="border rounded-lg px-3 py-1.5 text-sm">
+    <select name="category" class="border rounded-lg px-3 py-1.5 text-sm">
+      <option value="">All Categories</option>
+      {% for key, label in categories %}
+        <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="number" name="max_price" value="{{ max_price }}" placeholder="Max ₹" class="border rounded-lg px-3 py-1.5 text-sm w-24">
+    <button type="submit" class="bg-slate-900 text-white px-4 py-1.5 rounded-lg text-sm">Filter</button>
+  </form>
+</div>
+
+<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for item in listings %}
+    <a href="{% url 'listing_detail' item.pk %}" class="block bg-white border rounded-xl p-4 hover:shadow-md transition">
+      {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.title }}" class="w-full h-36 object-cover rounded-lg mb-3 border">{% endif %}<div class="flex justify-between items-start mb-2">
+        <span class="text-xs font-medium uppercase tracking-wide text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{{ item.get_category_display }}</span>
+        <span class="font-bold text-slate-900">₹{{ item.asking_price }}</span>
+      </div>
+      <h2 class="font-semibold text-lg mb-1">{{ item.title }}</h2>
+      <p class="text-sm text-slate-600 line-clamp-2 mb-3">{{ item.description }}</p>
+      <div class="flex justify-between text-xs text-slate-500">
+        <span>📍 {{ item.area_label }}</span>
+        <span>by {{ item.provider.username }}</span>
+      </div>
+    </a>
+  {% empty %}
+    <p class="text-slate-500">No services found.</p>
+  {% endfor %}
+</div>
+{% endblock %}

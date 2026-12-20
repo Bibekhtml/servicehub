@@ -1,0 +1,83 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="grid md:grid-cols-3 gap-6">
+  <div class="md:col-span-2 bg-white border rounded-xl p-5 flex flex-col h-[500px]">
+    <div class="border-b pb-3 mb-3 flex justify-between items-center">
+      <div>
+        <h1 class="font-bold text-lg">{{ booking.listing.title }}</h1>
+        <p class="text-xs text-slate-500">Agreed Price: ₹{{ booking.agreed_price }} · Status: {{ booking.status|upper }}</p>
+      </div>
+      {% if booking.status == "confirmed" and user.id == booking.customer_id %}
+        <form method="post" action="{% url 'complete_booking' booking.pk %}">
+          {% csrf_token %}
+          <button class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg">Mark Completed</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div id="chat-box" class="flex-1 overflow-y-auto space-y-2 mb-3 pr-2">
+      {% for m in chat_messages %}
+        <div data-id="{{ m.id }}" class="p-2.5 rounded-lg max-w-[80%] text-sm {% if m.sender_id == user.id %}bg-indigo-600 text-white ml-auto{% else %}bg-slate-100 text-slate-900{% endif %}">
+          <p class="text-[10px] opacity-75 mb-0.5">{{ m.sender.username }} · {{ m.created_at|date:"H:i" }}</p>
+          <p>{{ m.body }}</p>
+        </div>
+      {% empty %}
+        <p class="text-sm text-slate-400">Chat opened! Share exact location and timing here.</p>
+      {% endfor %}
+    </div>
+
+    <form method="post" action="{% url 'send_message' booking.pk %}" class="flex gap-2">
+      {% csrf_token %}
+      <input type="text" name="body" required placeholder="Type a message..." class="flex-1 border rounded-lg px-3 py-2 text-sm">
+      <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Send</button>
+    </form>
+  </div>
+
+  <div class="bg-white border rounded-xl p-5 h-fit">
+    <h2 class="font-bold mb-3">Reviews</h2>
+    {% for r in reviews %}
+      <div class="border-b pb-2 mb-2 text-sm">
+        <p class="font-semibold">{{ r.reviewer.username }} — {{ r.rating }}/5 ⭐</p>
+        <p class="text-slate-600">{{ r.comment }}</p>
+      </div>
+    {% empty %}
+      <p class="text-xs text-slate-400 mb-3">No reviews yet.</p>
+    {% endfor %}
+
+    {% if booking.status == "completed" and not user_review %}
+      <form method="post" action="{% url 'submit_review' booking.pk %}" class="space-y-2 mt-4">
+        {% csrf_token %}
+        <select name="rating" class="w-full border rounded-lg px-2 py-1.5 text-sm">
+          <option value="5">5 - Excellent</option>
+          <option value="4">4 - Good</option>
+          <option value="3">3 - Okay</option>
+          <option value="2">2 - Poor</option>
+          <option value="1">1 - Bad</option>
+        </select>
+        <textarea name="comment" rows="2" placeholder="Leave a review..." class="w-full border rounded-lg px-2 py-1.5 text-sm"></textarea>
+        <button class="w-full bg-slate-900 text-white py-1.5 rounded-lg text-sm">Submit Review</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const chatBox = document.getElementById("chat-box");
+  chatBox.scrollTop = chatBox.scrollHeight;
+  setInterval(async () => {
+    const items = chatBox.querySelectorAll("[data-id]");
+    const lastId = items.length ? items[items.length - 1].dataset.id : 0;
+    const res = await fetch(`{% url 'poll_messages' booking.pk %}?after=${lastId}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    data.messages.forEach(m => {
+      const div = document.createElement("div");
+      div.dataset.id = m.id;
+      div.className = "p-2.5 rounded-lg max-w-[80%] text-sm bg-slate-100 text-slate-900";
+      div.innerHTML = `<p class="text-[10px] opacity-75 mb-0.5">${m.sender} · ${m.created_at}</p><p>${m.body}</p>`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+  }, 4000);
+</script>
+{% endblock %}

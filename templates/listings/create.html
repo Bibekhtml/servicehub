@@ -1,0 +1,290 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Post a Service Listing</h1>
+    <p class="text-sm text-slate-500 mt-1">Describe your service, set your pricing, and pin your exact service area.</p>
+  </div>
+
+  <!-- AI Listing Writer -->
+  <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-6">
+    <div class="flex items-center justify-between mb-1">
+      <label class="text-sm font-semibold text-indigo-900">AI Listing Writer (Optional)</label>
+      <span class="text-[11px] font-medium text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">Powered by DeepSeek</span>
+    </div>
+    <p class="text-xs text-indigo-700 mb-3">Write a casual note and AI will polish your title, description, and category for you to review.</p>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input
+        id="ai-raw-input"
+        type="text"
+        placeholder="e.g. i fix split ac and refill gas in south delhi"
+        class="flex-1 rounded-lg border border-indigo-200 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      >
+      <button
+        type="button"
+        id="ai-write-btn"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition whitespace-nowrap"
+      >
+        Improve with AI
+      </button>
+    </div>
+    <p id="ai-status" class="text-xs text-indigo-700 mt-2 hidden"></p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="space-y-5">
+    {% csrf_token %}
+    {{ form.latitude }}
+    {{ form.longitude }}
+
+    {% if form.errors %}
+      <div class="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+        Please check the highlighted fields below.
+      </div>
+    {% endif %}
+
+    <div>
+      <label for="id_title" class="block text-sm font-medium text-slate-700 mb-1.5">Title</label>
+      <input type="text" name="title" id="id_title" maxlength="140" required value="{{ form.title.value|default:'' }}"
+        placeholder="e.g. Split AC Servicing & Gas Refill"
+        class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+    </div>
+
+    <div>
+      <label for="id_description" class="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
+      <textarea name="description" id="id_description" rows="4" required
+        placeholder="Explain what is included, experience, and availability..."
+        class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">{{ form.description.value|default:'' }}</textarea>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label for="id_category" class="block text-sm font-medium text-slate-700 mb-1.5">Category</label>
+        <select name="category" id="id_category"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+          {% for val, label in form.fields.category.choices %}
+            <option value="{{ val }}" {% if form.category.value == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="id_image" class="block text-sm font-medium text-slate-700 mb-1.5">Service Photo (optional)</label>
+        <input type="file" name="image" id="id_image" accept="image/*"
+          class="w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3.5 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100">
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label for="id_asking_price" class="block text-sm font-medium text-slate-700 mb-1.5">Asking Price (₹)</label>
+        <input type="number" step="0.01" name="asking_price" id="id_asking_price" required value="{{ form.asking_price.value|default:'' }}"
+          placeholder="800"
+          class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+      </div>
+      <div>
+        <label for="id_min_price" class="block text-sm font-medium text-slate-700 mb-1.5">Minimum Price (₹, optional)</label>
+        <input type="number" step="0.01" name="min_price" id="id_min_price" value="{{ form.min_price.value|default:'' }}"
+          placeholder="Hidden floor price"
+          class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label for="id_area_label" class="block text-sm font-medium text-slate-700 mb-1.5">Area / Locality</label>
+        <input type="text" name="area_label" id="id_area_label" required value="{{ form.area_label.value|default:'Delhi' }}"
+          placeholder="e.g. South Delhi"
+          class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+      </div>
+      <div>
+        <label for="id_service_radius_km" class="block text-sm font-medium text-slate-700 mb-1.5">Service Radius (km)</label>
+        <input type="number" min="1" max="100" name="service_radius_km" id="id_service_radius_km" required value="{{ form.service_radius_km.value|default:'10' }}"
+          class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+      </div>
+    </div>
+
+    <!-- Interactive Location Picker -->
+    <div class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="block text-sm font-medium text-slate-700">Pin Service Area on Map</label>
+        <button type="button" id="locate-me-btn"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+          Use my current location
+        </button>
+      </div>
+
+      <!-- Search bar -->
+      <div class="flex gap-2">
+        <input type="text" id="map-search-input"
+          placeholder="Search area, street, or city (e.g. Saket, New Delhi)"
+          class="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+        <button type="button" id="map-search-btn"
+          class="rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-900 transition">
+          Search
+        </button>
+      </div>
+
+      <div id="picker-map" class="h-72 w-full rounded-xl border border-slate-300 z-0"></div>
+
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <span id="map-status">Click map or drag marker to set location.</span>
+        <span id="map-coords" class="font-mono text-slate-600"></span>
+      </div>
+    </div>
+
+    <button type="submit" class="w-full rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+      Publish Listing
+    </button>
+  </form>
+</div>
+
+<script>
+  const latInput = document.getElementById("id_latitude");
+  const lonInput = document.getElementById("id_longitude");
+  const areaInput = document.getElementById("id_area_label");
+  const radiusInput = document.getElementById("id_service_radius_km");
+  const mapStatus = document.getElementById("map-status");
+  const mapCoords = document.getElementById("map-coords");
+
+  const startLat = parseFloat(latInput.value) || 28.6139;
+  const startLon = parseFloat(lonInput.value) || 77.2090;
+  const startRadiusKm = parseFloat(radiusInput.value) || 10;
+
+  // Initialize hidden inputs if empty
+  latInput.value = startLat.toFixed(6);
+  lonInput.value = startLon.toFixed(6);
+
+  const map = L.map("picker-map").setView([startLat, startLon], 12);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+
+  // Draggable marker + live radius circle
+  const marker = L.marker([startLat, startLon], { draggable: true }).addTo(map);
+  const circle = L.circle([startLat, startLon], {
+    radius: startRadiusKm * 1000,
+    color: "#4f46e5",
+    fillColor: "#6366f1",
+    fillOpacity: 0.12,
+    weight: 2,
+  }).addTo(map);
+
+  function updateCoordsDisplay(lat, lon) {
+    latInput.value = lat.toFixed(6);
+    lonInput.value = lon.toFixed(6);
+    mapCoords.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    marker.setLatLng([lat, lon]);
+    circle.setLatLng([lat, lon]);
+  }
+
+  async function reverseGeocode(lat, lon) {
+    mapStatus.textContent = "Looking up area name...";
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+      const data = await res.json();
+      const addr = data.address || {};
+      const label = addr.suburb || addr.neighbourhood || addr.city_district || addr.town || addr.city || addr.state || "";
+      if (label) {
+        areaInput.value = label;
+        mapStatus.textContent = `Pinned: ${label}`;
+      } else {
+        mapStatus.textContent = "Location pinned.";
+      }
+    } catch {
+      mapStatus.textContent = "Location pinned (area name lookup unavailable).";
+    }
+  }
+
+  function setLocation(lat, lon, pan = true) {
+    updateCoordsDisplay(lat, lon);
+    if (pan) map.setView([lat, lon], Math.max(map.getZoom(), 13));
+    reverseGeocode(lat, lon);
+  }
+
+  updateCoordsDisplay(startLat, startLon);
+
+  // Click anywhere on map
+  map.on("click", (e) => setLocation(e.latlng.lat, e.latlng.lng, false));
+
+  // Drag marker
+  marker.on("dragend", () => {
+    const pos = marker.getLatLng();
+    setLocation(pos.lat, pos.lng, false);
+  });
+
+  // Live service radius circle resize
+  radiusInput.addEventListener("input", () => {
+    const km = Math.max(1, parseFloat(radiusInput.value) || 1);
+    circle.setRadius(km * 1000);
+  });
+
+  // GPS "Use my current location"
+  document.getElementById("locate-me-btn").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      mapStatus.textContent = "Geolocation is not supported by your browser.";
+      return;
+    }
+    mapStatus.textContent = "Detecting your location...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setLocation(pos.coords.latitude, pos.coords.longitude, true),
+      () => { mapStatus.textContent = "Location permission denied. Search or click the map instead."; },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  // Place search via Nominatim
+  async function searchPlace() {
+    const q = document.getElementById("map-search-input").value.trim();
+    if (!q) return;
+    mapStatus.textContent = `Searching "${q}"...`;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
+      const results = await res.json();
+      if (!results.length) {
+        mapStatus.textContent = `No results found for "${q}". Try a nearby landmark or city.`;
+        return;
+      }
+      const lat = parseFloat(results[0].lat);
+      const lon = parseFloat(results[0].lon);
+      setLocation(lat, lon, true);
+    } catch {
+      mapStatus.textContent = "Search failed. Please click the map directly.";
+    }
+  }
+
+  document.getElementById("map-search-btn").addEventListener("click", searchPlace);
+  document.getElementById("map-search-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      searchPlace();
+    }
+  });
+
+  // AI Listing Writer
+  document.getElementById("ai-write-btn").addEventListener("click", async () => {
+    const raw = document.getElementById("ai-raw-input").value.trim() || document.getElementById("id_description").value.trim();
+    const status = document.getElementById("ai-status");
+    if (!raw) {
+      status.textContent = "Please type a short description first.";
+      status.classList.remove("hidden");
+      return;
+    }
+    status.textContent = "Polishing with AI...";
+    status.classList.remove("hidden");
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    const res = await fetch("{% url 'ai_improve_listing' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+      body: JSON.stringify({ text: raw }),
+    });
+    const data = await res.json();
+    if (data.title) document.getElementById("id_title").value = data.title;
+    if (data.description) document.getElementById("id_description").value = data.description;
+    if (data.category) document.getElementById("id_category").value = data.category;
+    status.textContent = data.mode === "ai"
+      ? "Suggestion filled in by DeepSeek AI. Please review before publishing."
+      : `Fallback mode used (${data.error || "API error"}).`;
+  });
+</script>
+{% endblock %}

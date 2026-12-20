@@ -1,0 +1,79 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Edit Profile</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Update your photo, name, profession, and bio.</p>
+    </div>
+    <a href="{% url 'my_profile' %}" class="text-sm font-medium text-slate-600 hover:text-slate-900">Cancel</a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="space-y-5">
+    {% csrf_token %}
+
+    <!-- Photo Upload + Live Preview -->
+    <div class="flex items-center gap-4">
+      <div class="shrink-0">
+        {% if profile.photo %}
+          <img id="photo-preview" src="{{ profile.photo.url }}" alt="Preview"
+            class="h-20 w-20 rounded-full object-cover border-2 border-indigo-100">
+        {% else %}
+          <div id="photo-placeholder"
+            class="h-20 w-20 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl font-bold border-2 border-indigo-200">
+            {{ profile.full_name|default:request.user.username|slice:":1"|upper }}
+          </div>
+          <img id="photo-preview" src="" alt="Preview"
+            class="h-20 w-20 rounded-full object-cover border-2 border-indigo-100 hidden">
+        {% endif %}
+      </div>
+      <div class="flex-1">
+        <label for="{{ form.photo.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Profile Photo</label>
+        {{ form.photo }}
+      </div>
+    </div>
+
+    <div>
+      <label for="{{ form.full_name.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Full Name</label>
+      {{ form.full_name }}
+    </div>
+
+    <div>
+      <label for="{{ form.profession.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Profession</label>
+      {{ form.profession }}
+    </div>
+
+    <div>
+      <label for="{{ form.about.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">About You</label>
+      {{ form.about }}
+    </div>
+
+    <div class="pt-2 flex gap-3">
+      <button type="submit"
+        class="flex-1 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+        Save Profile
+      </button>
+      <a href="{% url 'my_profile' %}"
+        class="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+        Back
+      </a>
+    </div>
+  </form>
+</div>
+
+<script>
+  const photoInput = document.getElementById("{{ form.photo.id_for_label }}");
+  const preview = document.getElementById("photo-preview");
+  const placeholder = document.getElementById("photo-placeholder");
+
+  if (photoInput) {
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove("hidden");
+      if (placeholder) placeholder.classList.add("hidden");
+    });
+  }
+</script>
+{% endblock %}
